@@ -38,6 +38,8 @@ module "vpn-client" {
   logs_retention_in_days = "7"
   # List of users to be created
   aws-vpn-client-list    = ["root", "user-1", "user2"] #Do not delete "root" user!
+  # Optional
+  # dns_servers         = ["10.0.0.2"] # DNS servers for VPN clients, for example the VPC resolver (VPC CIDR base + 2)
 }
 ```
 ### Creating additional client or user *.ovpn configuration  
@@ -77,6 +79,7 @@ To generate additional *.ovpn configuration for new user, you just need add new 
 | vpn_inactive_period | VPN inactive period in seconds | `number` | `[]` | yes |
 | session_timeout_hours | Session timeout hours | `number` | `[]` | yes |
 | logs_retention_in_days | VPN client list!? | `number` | `[]` | yes |
+| dns_servers | One or two DNS server IPv4 addresses for VPN clients. If it is not set, clients use the DNS servers of their own device and private hosted zones are not resolved. Set the VPC resolver (VPC CIDR base + 2) to resolve them. Changing this value resets active client connections. | `list(string)` | `null` | no |
 
 
 ## Outputs
