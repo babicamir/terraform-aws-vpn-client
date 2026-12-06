@@ -6,11 +6,16 @@ resource "aws_ec2_client_vpn_endpoint" "vpn-client" {
   security_group_ids     = [aws_security_group.vpn.id]
   client_cidr_block      = var.client_cidr_block
   session_timeout_hours  = var.session_timeout_hours
+  dns_servers            = var.dns_servers
 
   split_tunnel = var.split_tunnel
   authentication_options {
     type                       = "certificate-authentication"
     root_certificate_chain_arn = aws_acm_certificate.client["root"].arn
+  }
+  client_connect_options {
+    enabled             = var.enforce_client_list
+    lambda_function_arn = var.enforce_client_list ? aws_lambda_function.connect_handler[0].arn : null
   }
   connection_log_options {
     enabled               = true

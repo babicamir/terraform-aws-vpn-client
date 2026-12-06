@@ -17,6 +17,19 @@ To add new user config, new value within input variable `aws-vpn-client-list` sh
 
 To remove existing user config, value from input variable `aws-vpn-client-list` should be removed (example: `aws-vpn-client-list    = ["root", "user-1"]`). NOTE: Do not delete "root" user!!
 
+### Revoking access of a removed user
+Removing a user from `aws-vpn-client-list` deletes that user's certificate, key and *.ovpn file from AWS. A copy of the *.ovpn file that the user already downloaded stays valid, because its certificate is still signed by the VPN CA.
+
+To block removed users, set `enforce_client_list = true`. The module then creates a small Lambda function (client connect handler) with its IAM role and log group, and the VPN endpoint accepts only users that are currently in `aws-vpn-client-list`.
+
+- A removed user is rejected on the next connection attempt. A session that is already open stays open until `session_timeout_hours` expires. To close it immediately, find it with `aws ec2 describe-client-vpn-connections --client-vpn-endpoint-id <endpoint id>` and close it with `aws ec2 terminate-client-vpn-connections --client-vpn-endpoint-id <endpoint id> --connection-id <connection id>`.
+- Users are recognised by name, not by certificate. Never use the name of a removed user again, not even for the same person, because the old *.ovpn file would work again. Give a returning user, or a user whose device was lost, a new name (example: `user-1-b`).
+- The "root" user is always allowed. Do not hand out its *.ovpn file.
+- AWS denies every new connection while the Lambda function cannot be invoked.
+- Users of the AWS provided client need version 1.2.6 or later on Windows and 1.2.4 or later on macOS.
+- Project name, environment and user names can contain only letters, digits, dot, dash and underscore when `enforce_client_list` is true.
+- The module now controls the client connect handler setting of the VPN endpoint. If you attached your own handler to the endpoint outside of this module, it is switched off when you upgrade.
+
 
 ## Usage
 
@@ -38,6 +51,9 @@ module "vpn-client" {
   logs_retention_in_days = "7"
   # List of users to be created
   aws-vpn-client-list    = ["root", "user-1", "user2"] #Do not delete "root" user!
+  # Optional
+  # dns_servers         = ["10.0.0.2"] # DNS servers for VPN clients, for example the VPC resolver (VPC CIDR base + 2)
+  # enforce_client_list = true         # Only users from aws-vpn-client-list can connect
 }
 ```
 ### Creating additional client or user *.ovpn configuration  
@@ -59,7 +75,7 @@ To generate additional *.ovpn configuration for new user, you just need add new 
 | Name | Version |
 |------|---------|
 | <a name="provider_aws"></a> [aws](#provider\_aws) | >= 5.46.0 |
-| <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0.5 |
+| <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0.5, != 4.2.0, < 5.0.0 |
 
 
 ## Inputs
@@ -77,6 +93,9 @@ To generate additional *.ovpn configuration for new user, you just need add new 
 | vpn_inactive_period | VPN inactive period in seconds | `number` | `[]` | yes |
 | session_timeout_hours | Session timeout hours | `number` | `[]` | yes |
 | logs_retention_in_days | VPN client list!? | `number` | `[]` | yes |
+| dns_servers | One or two DNS server IPv4 addresses for VPN clients. If it is not set, clients use the DNS servers of their own device and private hosted zones are not resolved. Set the VPC resolver (VPC CIDR base + 2) to resolve them. Changing this value resets active client connections. | `list(string)` | `null` | no |
+| enforce_client_list | Only users that are currently in `aws-vpn-client-list` can connect (client connect handler Lambda). See "Revoking access of a removed user". | `bool` | `false` | no |
+| connect_handler_runtime | Python Lambda runtime of the client connect handler. Raise it when AWS retires the default runtime. A newer runtime can require a newer AWS provider version. | `string` | `"python3.12"` | no |
 
 
 ## Outputs
