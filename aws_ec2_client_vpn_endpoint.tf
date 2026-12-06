@@ -13,6 +13,10 @@ resource "aws_ec2_client_vpn_endpoint" "vpn-client" {
     type                       = "certificate-authentication"
     root_certificate_chain_arn = aws_acm_certificate.client["root"].arn
   }
+  client_connect_options {
+    enabled             = var.enforce_client_list
+    lambda_function_arn = var.enforce_client_list ? aws_lambda_function.connect_handler[0].arn : null
+  }
   connection_log_options {
     enabled               = true
     cloudwatch_log_group  = aws_cloudwatch_log_group.vpn-logs.name

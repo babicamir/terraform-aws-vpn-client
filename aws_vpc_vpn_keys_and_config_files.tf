@@ -1,3 +1,9 @@
+# Common name of a client certificate: <prefix><client name><suffix>
+locals {
+  client_cn_prefix = "${var.project-name}.${var.environment}.vpn."
+  client_cn_suffix = "-client"
+}
+
 # TLS certificate and key
 resource "tls_private_key" "client" {
   for_each  = toset(var.aws-vpn-client-list)
@@ -7,7 +13,7 @@ resource "tls_cert_request" "client" {
   for_each        = toset(var.aws-vpn-client-list)
   private_key_pem = tls_private_key.client[each.value].private_key_pem
   subject {
-    common_name  = "${var.project-name}.${var.environment}.vpn.${each.value}-client"
+    common_name  = "${local.client_cn_prefix}${each.value}${local.client_cn_suffix}"
     organization = var.project-name
   }
 }
