@@ -8,7 +8,7 @@ terraform {
     }
     tls = {
       source  = "hashicorp/tls"
-      version = "4.0.5"
+      version = ">= 4.0.5, != 4.2.0, < 5.0.0"
     }
   }
 }

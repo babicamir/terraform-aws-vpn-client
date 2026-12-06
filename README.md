@@ -61,7 +61,7 @@ To generate additional *.ovpn configuration for new user, you just need add new 
 | Name | Version |
 |------|---------|
 | <a name="provider_aws"></a> [aws](#provider\_aws) | >= 5.46.0 |
-| <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0.5 |
+| <a name="provider_tls"></a> [tls](#provider\_tls) | >= 4.0.5, != 4.2.0, < 5.0.0 |
 
 
 ## Inputs
